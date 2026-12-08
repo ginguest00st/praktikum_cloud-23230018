@@ -1,0 +1,24 @@
+cat /root/riwayat-A.txt
+mkdir -p /etc/nginx/ssl
+openssl req -x509 -nodes -days 30 -newkey rsa:2048   -keyout /etc/nginx/ssl/lab.key -out /etc/nginx/ssl/lab.crt   -subj "/CN=lab-12345.local/O=UNRIYO"
+chmod 600 /etc/nginx/ssl/lab.key
+openssl x509 -in /etc/nginx/ssl/lab.crt -noout -subject -issuer -dates
+cat > /etc/nginx/sites-available/https-lab <<'EOF'
+server {
+    listen 443 ssl;
+    server_name lab-12345.local;
+    ssl_certificate     /etc/nginx/ssl/lab.crt;
+    ssl_certificate_key /etc/nginx/ssl/lab.key;
+    root /var/www/html;
+    index index.html index.nginx-debian.html;
+}
+EOF
+
+ln -s /etc/nginx/sites-available/https-lab /etc/nginx/sites-enabled/https-lab
+nginx -t
+systemctl reload nginx
+ss -tlpn | grep nginx
+curl -I https://localhost
+curl -kI https://localhost
+curl -kv https://localhost 2>&1 | grep -E "SSL connection|subject|issuer"
+history > /root/riwayat-B.txt
